@@ -55,6 +55,8 @@ public class VideoBackground {
 
     private var viewBoundsObserver: NSKeyValueObservation?
 
+    private var isPlaybackIntended = false
+
     /// You only need to initialize your own instance of `VideoBackground` if you are playing multiple videos on
     /// multiple `UIViews`. Otherwise just use the `shared` singleton.
     public init() {
@@ -63,8 +65,9 @@ public class VideoBackground {
             forName: UIApplication.willEnterForegroundNotification,
             object: nil,
             queue: .main) { [weak self] _ in
-                self?.loopVideoIfNeeded()
-                self?.playerLayer.player?.play()
+                guard let self, self.isPlaybackIntended else { return }
+                self.loopVideoIfNeeded()
+                self.playerLayer.player?.play()
             }
         // Remove the loop when the application goes into the background
         applicationDidEnterBackgroundObserver = NotificationCenter.default.addObserver(
@@ -164,6 +167,7 @@ public class VideoBackground {
         player.replaceCurrentItem(with: cache[url])
         player.actionAtItemEnd = .none
         player.isMuted = isMuted
+        isPlaybackIntended = true
         player.play()
 
         playerLayer.frame = view.bounds
@@ -204,16 +208,19 @@ public class VideoBackground {
 
     /// Pauses the video.
     public func pause() {
+        isPlaybackIntended = false
         playerLayer.player?.pause()
     }
 
     /// Resumes the video.
     public func resume() {
+        isPlaybackIntended = true
         playerLayer.player?.play()
     }
 
     /// Restarts the video from the beginning.
     public func restart() {
+        guard isPlaybackIntended else { return }
         playerLayer.player?.seek(to: CMTime.zero)
         playerLayer.player?.play()
     }

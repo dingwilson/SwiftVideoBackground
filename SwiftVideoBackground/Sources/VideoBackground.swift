@@ -195,6 +195,10 @@ public class VideoBackground {
     }
 
     private func loopVideoIfNeeded() {
+        // One observer per player: re-arming must not stack restarts.
+        if let playerItemDidPlayToEndObserver {
+            NotificationCenter.default.removeObserver(playerItemDidPlayToEndObserver)
+        }
         // Restart video when it ends
         playerItemDidPlayToEndObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
@@ -215,6 +219,9 @@ public class VideoBackground {
     /// Resumes the video.
     public func resume() {
         isPlaybackIntended = true
+        // The loop is removed when the app goes to the background and re-armed on return only for players
+        // that were playing then. A player paused across a background cycle needs it re-armed here.
+        loopVideoIfNeeded()
         playerLayer.player?.play()
     }
 
